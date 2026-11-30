@@ -5,6 +5,7 @@ import (
 )
 
 // RenderBackBody renders a 2-dimensional image of the back of a Minecraft player's skin.
+// It panics if img is not a 64x32 or 64x64 Minecraft skin.
 func RenderBackBody(img image.Image, opts Options) *image.NRGBA {
 	if err := validateSkin(img); err != nil {
 		panic(err)

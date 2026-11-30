@@ -2,6 +2,7 @@ package skin_test
 
 import (
 	"image"
+	"strings"
 	"testing"
 
 	"github.com/mineatar-io/skin-render"
@@ -24,6 +25,7 @@ var (
 	}
 	armRegularSideComponents []image.Rectangle = []image.Rectangle{
 		skin.RightArmRight,
+		skin.LeftArmRight,
 		skin.RightArmFrontRegular,
 		skin.RightArmLeftRegular,
 		skin.RightArmLeftSlim,
@@ -78,7 +80,6 @@ var (
 		skin.LeftLegFront,
 		skin.LeftLegLeft,
 		skin.LeftLegBack,
-		skin.LeftArmRight,
 		skin.RightLegRight,
 		skin.RightLegFront,
 		skin.RightLegLeft,
@@ -242,5 +243,49 @@ func TestTorsoTopComponents(t *testing.T) {
 		}
 
 		t.Fatalf("torso top component %d has invalid dimensions: expected=(8,4) received=%s", k, c.Size())
+	}
+}
+
+func TestOverlayComponentOffsets(t *testing.T) {
+	// Each overlay part sits at a fixed offset from its base part in the 64x64 skin layout
+	offsets := map[string]image.Point{
+		"Head":     image.Pt(32, 0),
+		"Torso":    image.Pt(0, 16),
+		"RightArm": image.Pt(0, 16),
+		"RightLeg": image.Pt(0, 16),
+		"LeftArm":  image.Pt(16, 0),
+		"LeftLeg":  image.Pt(-16, 0),
+	}
+
+	checked := 0
+
+	for name, overlay := range skin.PartsList {
+		if !strings.Contains(name, "Overlay") {
+			continue
+		}
+
+		prefix, _, _ := strings.Cut(name, "Overlay")
+		offset, ok := offsets[prefix]
+
+		if !ok {
+			t.Fatalf("no known overlay offset for part %s", name)
+		}
+
+		baseName := strings.Replace(name, "Overlay", "", 1)
+		base, ok := skin.PartsList[baseName]
+
+		if !ok {
+			t.Fatalf("overlay part %s has no matching base part %s", name, baseName)
+		}
+
+		if expected := base.Add(offset); overlay != expected {
+			t.Errorf("overlay part %s is %s, expected %s (%s offset by %s)", name, overlay, expected, baseName, offset)
+		}
+
+		checked++
+	}
+
+	if checked == 0 {
+		t.Fatal("no overlay parts were checked")
 	}
 }

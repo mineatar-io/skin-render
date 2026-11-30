@@ -21,6 +21,8 @@ var (
 	steveSkin       *image.NRGBA = nil
 	alexSkin        *image.NRGBA = nil
 	zeroPoint       image.Point  = image.Point{}
+	// legacyOverlayArea is the area of a legacy skin that Minecraft checks for transparency, see fixTransparency()
+	legacyOverlayArea image.Rectangle = image.Rect(32, 0, 64, 32)
 )
 
 func init() {
@@ -52,12 +54,29 @@ func IsOldSkin(img image.Image) bool {
 	return img.Bounds().Dy() < 64
 }
 
-// IsSlimFromUUID returns whether the skin is a slim variant from the UUID.
+// IsSlimFromUUID returns whether the default skin for the UUID is the slim (Alex) variant. The UUID may
+// contain hyphens and upper-case characters. An invalid UUID returns false (the regular Steve variant).
 // Credit: https://github.com/LapisBlue/Lapitar/blob/55ede80ce4ebb5ecc2b968164afb40f61b4cc509/mc/uuid.go#L34
 func IsSlimFromUUID(uuid string) bool {
-	uuid = strings.ReplaceAll(uuid, "-", "")
+	uuid = strings.ToLower(strings.ReplaceAll(uuid, "-", ""))
 
-	return (isEven(uuid[7]) != isEven(uuid[23])) != (isEven(uuid[15]) != isEven(uuid[31]))
+	if len(uuid) != 32 {
+		return false
+	}
+
+	var even [4]bool
+
+	for i, index := range [4]int{7, 15, 23, 31} {
+		value, ok := isEven(uuid[index])
+
+		if !ok {
+			return false
+		}
+
+		even[i] = value
+	}
+
+	return (even[0] != even[2]) != (even[1] != even[3])
 }
 
 // GetDefaultSkin returns the default skin for either a regular or slim variant of a Minecraft skin.
@@ -77,13 +96,16 @@ func validateSkin(img image.Image) error {
 	return fmt.Errorf("invalid skin dimensions (received=%dx%d, expected=64x32 or 64x64)", img.Bounds().Dx(), img.Bounds().Dy())
 }
 
+// convertToNRGBA returns the image as an NRGBA image whose bounds start at (0, 0), which the part
+// rectangles and pixel offsets used by the renderer depend on.
 func convertToNRGBA(img image.Image) *image.NRGBA {
-	if res, ok := img.(*image.NRGBA); ok {
+	if res, ok := img.(*image.NRGBA); ok && res.Bounds().Min == zeroPoint {
 		return res
 	}
 
-	res := image.NewNRGBA(img.Bounds())
-	draw.Draw(res, img.Bounds(), img, image.Pt(0, 0), draw.Src)
+	bounds := img.Bounds()
+	res := image.NewNRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
+	draw.Draw(res, res.Bounds(), img, bounds.Min, draw.Src)
 
 	return res
 }
@@ -165,21 +187,28 @@ func flipHorizontal(src *image.NRGBA) *image.NRGBA {
 	return output
 }
 
+// fixTransparency applies the transparency fix Minecraft uses for legacy 64x32 skins, which were
+// often saved without an alpha channel: if no pixel in the overlay area is transparent, the whole
+// overlay area is treated as transparent. Modern 64x64 skins are returned unchanged, matching the game.
 func fixTransparency(img *image.NRGBA) *image.NRGBA {
-	checkColor := img.Pix[0:4]
-
-	if checkColor[3] == 0 {
+	if !IsOldSkin(img) {
 		return img
+	}
+
+	for y := legacyOverlayArea.Min.Y; y < legacyOverlayArea.Max.Y; y++ {
+		for x := legacyOverlayArea.Min.X; x < legacyOverlayArea.Max.X; x++ {
+			if img.Pix[y*img.Stride+x*4+3] < 128 {
+				return img
+			}
+		}
 	}
 
 	output := clone(img)
 
-	for i, l := 0, len(output.Pix); i < l; i += 4 {
-		if !isEqualSlice(checkColor, output.Pix[i:i+4]) {
-			continue
+	for y := legacyOverlayArea.Min.Y; y < legacyOverlayArea.Max.Y; y++ {
+		for x := legacyOverlayArea.Min.X; x < legacyOverlayArea.Max.X; x++ {
+			output.Pix[y*output.Stride+x*4+3] = 0
 		}
-
-		output.Pix[i+3] = 0
 	}
 
 	return output
@@ -262,15 +291,31 @@ func compositeTransform(dst, src *image.NRGBA, m matrix2x2, outputX, outputY flo
 	}
 }
 
+// compositeColors draws the non-premultiplied source color over the non-premultiplied output color
+// in place, using the Porter-Duff "over" operator.
 func compositeColors(outputColor, sourceColor []uint8) {
-	sourceAlpha := uint32(sourceColor[3]) * 0x101
+	sourceAlpha := uint32(sourceColor[3])
 
-	alphaOffset := ((1<<16 - 1) - sourceAlpha) * 0x101
+	if sourceAlpha == 0 {
+		return
+	}
 
-	outputColor[0] = uint8((uint32(outputColor[0])*alphaOffset/(1<<16-1) + (uint32(sourceColor[0]) * sourceAlpha / 0xff)) >> 8)
-	outputColor[1] = uint8((uint32(outputColor[1])*alphaOffset/(1<<16-1) + (uint32(sourceColor[1]) * sourceAlpha / 0xff)) >> 8)
-	outputColor[2] = uint8((uint32(outputColor[2])*alphaOffset/(1<<16-1) + (uint32(sourceColor[2]) * sourceAlpha / 0xff)) >> 8)
-	outputColor[3] = uint8((uint32(outputColor[3])*alphaOffset/(1<<16-1) + sourceAlpha) >> 8)
+	if sourceAlpha == math.MaxUint8 {
+		copy(outputColor[:4], sourceColor[:4])
+
+		return
+	}
+
+	// All values below are scaled by 255 to stay in integer math
+	destinationWeight := uint32(outputColor[3]) * (math.MaxUint8 - sourceAlpha)
+	sourceWeight := sourceAlpha * math.MaxUint8
+	totalWeight := sourceWeight + destinationWeight
+
+	for i := 0; i < 3; i++ {
+		outputColor[i] = uint8((uint32(sourceColor[i])*sourceWeight + uint32(outputColor[i])*destinationWeight + totalWeight/2) / totalWeight)
+	}
+
+	outputColor[3] = uint8((totalWeight + math.MaxUint8/2) / math.MaxUint8)
 }
 
 func rotate90(img *image.NRGBA) *image.NRGBA {
@@ -327,44 +372,16 @@ func squareAndCenter(img *image.NRGBA) *image.NRGBA {
 	return output
 }
 
-func max[T int | int8 | int16 | int32 | int64 | uint | uint8 | uint16 | uint32 | uint64](values ...T) T {
-	result := values[0]
-
-	for _, v := range values {
-		if result > v {
-			continue
-		}
-
-		result = v
-	}
-
-	return result
-}
-
+// isEven returns whether the hexadecimal digit has an even value, and false for the second value if the
+// character is not a lower-case hexadecimal digit.
 // Credit: https://github.com/LapisBlue/Lapitar/blob/55ede80ce4ebb5ecc2b968164afb40f61b4cc509/mc/uuid.go#L23
-func isEven(c uint8) bool {
+func isEven(c uint8) (bool, bool) {
 	switch {
 	case c >= '0' && c <= '9':
-		return (c & 1) == 0
+		return (c & 1) == 0, true
 	case c >= 'a' && c <= 'f':
-		return (c & 1) == 1
+		return (c & 1) == 1, true
 	default:
-		panic(fmt.Errorf("invalid character: %c", c))
+		return false, false
 	}
-}
-
-func isEqualSlice[T comparable](a, b []T) bool {
-	if len(a) != len(b) {
-		return false
-	}
-
-	for i, l := 0, len(a); i < l; i++ {
-		if a[i] == b[i] {
-			continue
-		}
-
-		return false
-	}
-
-	return true
 }

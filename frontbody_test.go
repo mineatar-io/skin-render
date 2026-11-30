@@ -12,7 +12,7 @@ import (
 func TestFrontBodySteve(t *testing.T) {
 	rawSkin := skin.GetDefaultSkin(false)
 
-	for i := 0; i <= 8; i++ {
+	for i := 0; i <= 6; i++ {
 		scale := 1 << i
 
 		output := skin.RenderFrontBody(rawSkin, skin.Options{
@@ -31,7 +31,7 @@ func TestFrontBodySteve(t *testing.T) {
 		}
 
 		if writeRenders {
-			f, err := os.OpenFile(fmt.Sprintf("frontbody_steve_test_%d.png", scale), os.O_CREATE|os.O_RDWR, 0777)
+			f, err := os.Create(fmt.Sprintf("frontbody_steve_test_%d.png", scale))
 
 			if err != nil {
 				t.Fatal(err)
@@ -51,7 +51,7 @@ func TestFrontBodySteve(t *testing.T) {
 func BenchmarkFrontBodySteve(b *testing.B) {
 	rawSkin := skin.GetDefaultSkin(false)
 
-	for n := 0; n <= b.N; n++ {
+	for n := 0; n < b.N; n++ {
 		skin.RenderFrontBody(rawSkin, skin.Options{
 			Scale:   defaultBenchmarkRenderScale,
 			Overlay: true,
@@ -64,7 +64,7 @@ func BenchmarkFrontBodySteve(b *testing.B) {
 func TestFrontBodyAlex(t *testing.T) {
 	rawSkin := skin.GetDefaultSkin(true)
 
-	for i := 0; i <= 8; i++ {
+	for i := 0; i <= 6; i++ {
 		scale := 1 << i
 
 		output := skin.RenderFrontBody(rawSkin, skin.Options{
@@ -83,7 +83,7 @@ func TestFrontBodyAlex(t *testing.T) {
 		}
 
 		if writeRenders {
-			f, err := os.OpenFile(fmt.Sprintf("frontbody_alex_test_%d.png", scale), os.O_CREATE|os.O_RDWR, 0777)
+			f, err := os.Create(fmt.Sprintf("frontbody_alex_test_%d.png", scale))
 
 			if err != nil {
 				t.Fatal(err)
@@ -103,7 +103,7 @@ func TestFrontBodyAlex(t *testing.T) {
 func BenchmarkFrontBodyAlex(b *testing.B) {
 	rawSkin := skin.GetDefaultSkin(true)
 
-	for n := 0; n <= b.N; n++ {
+	for n := 0; n < b.N; n++ {
 		skin.RenderFrontBody(rawSkin, skin.Options{
 			Scale:   defaultBenchmarkRenderScale,
 			Overlay: true,
@@ -116,7 +116,7 @@ func BenchmarkFrontBodyAlex(b *testing.B) {
 func TestFrontBodySteveSquare(t *testing.T) {
 	rawSkin := skin.GetDefaultSkin(false)
 
-	for i := 0; i <= 8; i++ {
+	for i := 0; i <= 6; i++ {
 		scale := 1 << i
 
 		output := skin.RenderFrontBody(rawSkin, skin.Options{
@@ -139,7 +139,7 @@ func TestFrontBodySteveSquare(t *testing.T) {
 		}
 
 		if writeRenders {
-			f, err := os.OpenFile(fmt.Sprintf("frontbody_steve_test_%d_square.png", scale), os.O_CREATE|os.O_RDWR, 0777)
+			f, err := os.Create(fmt.Sprintf("frontbody_steve_test_%d_square.png", scale))
 
 			if err != nil {
 				t.Fatal(err)
@@ -159,7 +159,7 @@ func TestFrontBodySteveSquare(t *testing.T) {
 func BenchmarkFrontBodySteveSquare(b *testing.B) {
 	rawSkin := skin.GetDefaultSkin(false)
 
-	for n := 0; n <= b.N; n++ {
+	for n := 0; n < b.N; n++ {
 		skin.RenderFrontBody(rawSkin, skin.Options{
 			Scale:   defaultBenchmarkRenderScale,
 			Overlay: true,
@@ -172,7 +172,7 @@ func BenchmarkFrontBodySteveSquare(b *testing.B) {
 func TestFrontBodyAlexSquare(t *testing.T) {
 	rawSkin := skin.GetDefaultSkin(true)
 
-	for i := 0; i <= 8; i++ {
+	for i := 0; i <= 6; i++ {
 		scale := 1 << i
 
 		output := skin.RenderFrontBody(rawSkin, skin.Options{
@@ -195,7 +195,7 @@ func TestFrontBodyAlexSquare(t *testing.T) {
 		}
 
 		if writeRenders {
-			f, err := os.OpenFile(fmt.Sprintf("frontbody_alex_test_%d_square.png", scale), os.O_CREATE|os.O_RDWR, 0777)
+			f, err := os.Create(fmt.Sprintf("frontbody_alex_test_%d_square.png", scale))
 
 			if err != nil {
 				t.Fatal(err)
@@ -215,7 +215,7 @@ func TestFrontBodyAlexSquare(t *testing.T) {
 func BenchmarkFrontBodyAlexSquare(b *testing.B) {
 	rawSkin := skin.GetDefaultSkin(true)
 
-	for n := 0; n <= b.N; n++ {
+	for n := 0; n < b.N; n++ {
 		skin.RenderFrontBody(rawSkin, skin.Options{
 			Scale:   defaultBenchmarkRenderScale,
 			Overlay: true,

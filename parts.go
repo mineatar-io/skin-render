@@ -108,9 +108,9 @@ var (
 	// LeftArmBackSlim is the back side of the left arm for slim skin models
 	LeftArmBackSlim image.Rectangle = image.Rect(43, 52, 46, 64)
 	// RightLegOverlayTop is the top side of the right leg overlay
-	RightLegOverlayTop image.Rectangle = image.Rect(4, 48, 8, 52)
+	RightLegOverlayTop image.Rectangle = image.Rect(4, 32, 8, 36)
 	// RightLegOverlayBottom is the bottom side of the right leg overlay
-	RightLegOverlayBottom image.Rectangle = image.Rect(8, 48, 12, 52)
+	RightLegOverlayBottom image.Rectangle = image.Rect(8, 32, 12, 36)
 	// RightLegOverlayRight is the right side of the right leg overlay
 	RightLegOverlayRight image.Rectangle = image.Rect(0, 36, 4, 48)
 	// RightLegOverlayFront is the front side of the right leg overlay
@@ -120,9 +120,9 @@ var (
 	// RightLegOverlayBack is the back side of the right leg overlay
 	RightLegOverlayBack image.Rectangle = image.Rect(12, 36, 16, 48)
 	// TorsoOverlayTop is the top side of the torso overlay
-	TorsoOverlayTop image.Rectangle = image.Rect(20, 48, 28, 52)
+	TorsoOverlayTop image.Rectangle = image.Rect(20, 32, 28, 36)
 	// TorsoOverlayBottom is the bottom side of the torso overlay
-	TorsoOverlayBottom image.Rectangle = image.Rect(28, 48, 36, 52)
+	TorsoOverlayBottom image.Rectangle = image.Rect(28, 32, 36, 36)
 	// TorsoOverlayRight is the right side of the torso overlay
 	TorsoOverlayRight image.Rectangle = image.Rect(16, 36, 20, 48)
 	// TorsoOverlayFront is the front side of the torso overlay
@@ -132,13 +132,13 @@ var (
 	// TorsoOverlayBack is the back side of the torso overlay
 	TorsoOverlayBack image.Rectangle = image.Rect(32, 36, 40, 48)
 	// RightArmOverlayTopRegular is the top side of the right arm overlay for regular skin models
-	RightArmOverlayTopRegular image.Rectangle = image.Rect(44, 48, 48, 52)
+	RightArmOverlayTopRegular image.Rectangle = image.Rect(44, 32, 48, 36)
 	// RightArmOverlayTopSlim is the top side of the right arm overlay for slim skin models
-	RightArmOverlayTopSlim image.Rectangle = image.Rect(44, 48, 47, 52)
+	RightArmOverlayTopSlim image.Rectangle = image.Rect(44, 32, 47, 36)
 	// RightArmOverlayBottomRegular is the bottom side of the right arm overlay for regular skin models
-	RightArmOverlayBottomRegular image.Rectangle = image.Rect(48, 48, 52, 52)
+	RightArmOverlayBottomRegular image.Rectangle = image.Rect(48, 32, 52, 36)
 	// RightArmOverlayBottomSlim is the bottom side of the right arm overlay for slim skin models
-	RightArmOverlayBottomSlim image.Rectangle = image.Rect(47, 48, 50, 52)
+	RightArmOverlayBottomSlim image.Rectangle = image.Rect(47, 32, 50, 36)
 	// RightArmOverlayRight is the right side of the right arm overlay
 	RightArmOverlayRight image.Rectangle = image.Rect(40, 36, 44, 48)
 	// RightArmOverlayFrontRegular is the front side of the right arm overlay for regular skin models

@@ -5,7 +5,8 @@ import (
 )
 
 // RenderLeftBody renders a 2-dimensional image of the left side of a Minecraft player's skin.
-func RenderLeftBody(img *image.NRGBA, opts Options) *image.NRGBA {
+// It panics if img is not a 64x32 or 64x64 Minecraft skin.
+func RenderLeftBody(img image.Image, opts Options) *image.NRGBA {
 	if err := validateSkin(img); err != nil {
 		panic(err)
 	}
@@ -20,8 +21,10 @@ func RenderLeftBody(img *image.NRGBA, opts Options) *image.NRGBA {
 	)
 
 	if isOldSkin {
-		leftLeftArm = flipHorizontal(removeTransparency(extract(skin, GetRightArmLeft(false))))
-		leftLeftLeg = flipHorizontal(removeTransparency(extract(skin, RightLegLeft)))
+		// Legacy skins mirror the right limbs onto the left, which also swaps their sides, so the
+		// outer (left) side of each left limb comes from the outer (right) side of the right limb
+		leftLeftArm = flipHorizontal(removeTransparency(extract(skin, RightArmRight)))
+		leftLeftLeg = flipHorizontal(removeTransparency(extract(skin, RightLegRight)))
 	} else {
 		leftLeftArm = removeTransparency(extract(skin, GetLeftArmLeft(opts.Slim)))
 		leftLeftLeg = removeTransparency(extract(skin, LeftLegLeft))

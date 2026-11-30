@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"image"
 	"image/draw"
@@ -8,7 +9,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/jessevdk/go-flags"
 	"github.com/mineatar-io/skin-render"
 )
 
@@ -18,35 +18,44 @@ var (
 )
 
 type Options struct {
-	Type      string `short:"t" long:"type" description:"The type of image to render" default:"body"`
-	Scale     int    `short:"s" long:"scale" description:"The scale of the rendered output image" default:"16"`
-	NoOverlay bool   `short:"O" long:"no-overlay" description:"Disables the overlay layer of the resulting image"`
-	Slim      bool   `short:"S" long:"slim" description:"Enable this option if the input skin image is slim"`
-	Square    bool   `long:"square" description:"Forces the output image to be square"`
-	Output    string `short:"o" long:"output" description:"The file to write the output image to" default:"output.png"`
-	Verbose   bool   `short:"V" long:"verbose" description:"Prints extra debug information"`
+	Type      string
+	Scale     int
+	NoOverlay bool
+	Slim      bool
+	Square    bool
+	Output    string
+	Verbose   bool
 }
 
 func init() {
-	args, err := flags.Parse(&opts)
+	flag.StringVar(&opts.Type, "t", "body", "The type of image to render (face, head, body, front, back, left, right)")
+	flag.StringVar(&opts.Type, "type", "body", "Alias of -t")
+	flag.IntVar(&opts.Scale, "s", 16, "The scale of the rendered output image")
+	flag.IntVar(&opts.Scale, "scale", 16, "Alias of -s")
+	flag.BoolVar(&opts.NoOverlay, "O", false, "Disables the overlay layer of the resulting image")
+	flag.BoolVar(&opts.NoOverlay, "no-overlay", false, "Alias of -O")
+	flag.BoolVar(&opts.Slim, "S", false, "Enable this option if the input skin image is slim")
+	flag.BoolVar(&opts.Slim, "slim", false, "Alias of -S")
+	flag.BoolVar(&opts.Square, "square", false, "Forces the output image to be square")
+	flag.StringVar(&opts.Output, "o", "output.png", "The file to write the output image to")
+	flag.StringVar(&opts.Output, "output", "output.png", "Alias of -o")
+	flag.BoolVar(&opts.Verbose, "V", false, "Prints extra debug information")
+	flag.BoolVar(&opts.Verbose, "verbose", false, "Alias of -V")
 
-	if err != nil {
-		if flags.WroteHelp(err) {
-			os.Exit(0)
-
-			return
-		}
-
-		panic(err)
+	flag.Usage = func() {
+		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s [options] <input file>\n", os.Args[0])
+		flag.PrintDefaults()
 	}
 
-	if len(args) < 1 {
+	flag.Parse()
+
+	if flag.NArg() < 1 {
 		fmt.Println("missing input file argument")
 
 		os.Exit(1)
 	}
 
-	inputFile = args[0]
+	inputFile = flag.Arg(0)
 }
 
 func readInputFile() (*image.NRGBA, error) {
@@ -56,13 +65,11 @@ func readInputFile() (*image.NRGBA, error) {
 		return nil, err
 	}
 
+	defer f.Close()
+
 	img, err := png.Decode(f)
 
 	if err != nil {
-		return nil, err
-	}
-
-	if err = f.Close(); err != nil {
 		return nil, err
 	}
 
@@ -73,13 +80,15 @@ func readInputFile() (*image.NRGBA, error) {
 }
 
 func writeOutputImage(fileName string, img image.Image) error {
-	f, err := os.OpenFile(fileName, os.O_CREATE|os.O_RDWR, 0777)
+	f, err := os.Create(fileName)
 
 	if err != nil {
 		return err
 	}
 
 	if err = png.Encode(f, img); err != nil {
+		f.Close()
+
 		return err
 	}
 

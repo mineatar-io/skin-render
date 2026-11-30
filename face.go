@@ -3,7 +3,8 @@ package skin
 import "image"
 
 // RenderFace renders a 2-dimensional image of the face of a Minecraft player's skin.
-func RenderFace(img *image.NRGBA, opts Options) *image.NRGBA {
+// It panics if img is not a 64x32 or 64x64 Minecraft skin.
+func RenderFace(img image.Image, opts Options) *image.NRGBA {
 	if err := validateSkin(img); err != nil {
 		panic(err)
 	}

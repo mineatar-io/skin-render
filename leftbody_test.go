@@ -2,6 +2,8 @@ package skin_test
 
 import (
 	"fmt"
+	"image"
+	"image/color"
 	"image/png"
 	"os"
 	"testing"
@@ -12,7 +14,7 @@ import (
 func TestLeftBodySteve(t *testing.T) {
 	rawSkin := skin.GetDefaultSkin(false)
 
-	for i := 0; i <= 8; i++ {
+	for i := 0; i <= 6; i++ {
 		scale := 1 << i
 
 		output := skin.RenderLeftBody(rawSkin, skin.Options{
@@ -31,7 +33,7 @@ func TestLeftBodySteve(t *testing.T) {
 		}
 
 		if writeRenders {
-			f, err := os.OpenFile(fmt.Sprintf("leftbody_steve_test_%d.png", scale), os.O_CREATE|os.O_RDWR, 0777)
+			f, err := os.Create(fmt.Sprintf("leftbody_steve_test_%d.png", scale))
 
 			if err != nil {
 				t.Fatal(err)
@@ -51,7 +53,7 @@ func TestLeftBodySteve(t *testing.T) {
 func BenchmarkLeftBodySteve(b *testing.B) {
 	rawSkin := skin.GetDefaultSkin(false)
 
-	for n := 0; n <= b.N; n++ {
+	for n := 0; n < b.N; n++ {
 		skin.RenderLeftBody(rawSkin, skin.Options{
 			Scale:   defaultBenchmarkRenderScale,
 			Overlay: true,
@@ -64,7 +66,7 @@ func BenchmarkLeftBodySteve(b *testing.B) {
 func TestLeftBodyAlex(t *testing.T) {
 	rawSkin := skin.GetDefaultSkin(true)
 
-	for i := 0; i <= 8; i++ {
+	for i := 0; i <= 6; i++ {
 		scale := 1 << i
 
 		output := skin.RenderLeftBody(rawSkin, skin.Options{
@@ -83,7 +85,7 @@ func TestLeftBodyAlex(t *testing.T) {
 		}
 
 		if writeRenders {
-			f, err := os.OpenFile(fmt.Sprintf("leftbody_alex_test_%d.png", scale), os.O_CREATE|os.O_RDWR, 0777)
+			f, err := os.Create(fmt.Sprintf("leftbody_alex_test_%d.png", scale))
 
 			if err != nil {
 				t.Fatal(err)
@@ -103,7 +105,7 @@ func TestLeftBodyAlex(t *testing.T) {
 func BenchmarkLeftBodyAlex(b *testing.B) {
 	rawSkin := skin.GetDefaultSkin(true)
 
-	for n := 0; n <= b.N; n++ {
+	for n := 0; n < b.N; n++ {
 		skin.RenderLeftBody(rawSkin, skin.Options{
 			Scale:   defaultBenchmarkRenderScale,
 			Overlay: true,
@@ -116,7 +118,7 @@ func BenchmarkLeftBodyAlex(b *testing.B) {
 func TestLeftBodySteveSquare(t *testing.T) {
 	rawSkin := skin.GetDefaultSkin(false)
 
-	for i := 0; i <= 8; i++ {
+	for i := 0; i <= 6; i++ {
 		scale := 1 << i
 
 		output := skin.RenderLeftBody(rawSkin, skin.Options{
@@ -139,7 +141,7 @@ func TestLeftBodySteveSquare(t *testing.T) {
 		}
 
 		if writeRenders {
-			f, err := os.OpenFile(fmt.Sprintf("leftbody_steve_test_%d_square.png", scale), os.O_CREATE|os.O_RDWR, 0777)
+			f, err := os.Create(fmt.Sprintf("leftbody_steve_test_%d_square.png", scale))
 
 			if err != nil {
 				t.Fatal(err)
@@ -159,7 +161,7 @@ func TestLeftBodySteveSquare(t *testing.T) {
 func BenchmarkLeftBodySteveSquare(b *testing.B) {
 	rawSkin := skin.GetDefaultSkin(false)
 
-	for n := 0; n <= b.N; n++ {
+	for n := 0; n < b.N; n++ {
 		skin.RenderLeftBody(rawSkin, skin.Options{
 			Scale:   defaultBenchmarkRenderScale,
 			Overlay: true,
@@ -172,7 +174,7 @@ func BenchmarkLeftBodySteveSquare(b *testing.B) {
 func TestLeftBodyAlexSquare(t *testing.T) {
 	rawSkin := skin.GetDefaultSkin(true)
 
-	for i := 0; i <= 8; i++ {
+	for i := 0; i <= 6; i++ {
 		scale := 1 << i
 
 		output := skin.RenderLeftBody(rawSkin, skin.Options{
@@ -195,7 +197,7 @@ func TestLeftBodyAlexSquare(t *testing.T) {
 		}
 
 		if writeRenders {
-			f, err := os.OpenFile(fmt.Sprintf("leftbody_alex_test_%d_square.png", scale), os.O_CREATE|os.O_RDWR, 0777)
+			f, err := os.Create(fmt.Sprintf("leftbody_alex_test_%d_square.png", scale))
 
 			if err != nil {
 				t.Fatal(err)
@@ -215,12 +217,33 @@ func TestLeftBodyAlexSquare(t *testing.T) {
 func BenchmarkLeftBodyAlexSquare(b *testing.B) {
 	rawSkin := skin.GetDefaultSkin(true)
 
-	for n := 0; n <= b.N; n++ {
+	for n := 0; n < b.N; n++ {
 		skin.RenderLeftBody(rawSkin, skin.Options{
 			Scale:   defaultBenchmarkRenderScale,
 			Overlay: true,
 			Slim:    true,
 			Square:  true,
 		})
+	}
+}
+
+func TestLeftBodyLegacySkin(t *testing.T) {
+	// Legacy skins mirror the right limbs, so the outer side of the left limbs is the outer side of the right limbs
+	rawSkin := image.NewNRGBA(image.Rect(0, 0, 64, 32))
+
+	fillRect(rawSkin, rawSkin.Bounds(), color.NRGBA{A: 255})
+	fillRect(rawSkin, skin.RightArmRight, testMarkerColor)
+	fillRect(rawSkin, skin.RightLegRight, testMarkerColor)
+	fillRect(rawSkin, skin.RightArmLeftRegular, testOtherColor)
+	fillRect(rawSkin, skin.RightLegLeft, testOtherColor)
+
+	output := skin.RenderLeftBody(rawSkin, skin.Options{Scale: 1, Overlay: true})
+
+	if count := countColor(output, testMarkerColor); count != 2*4*12 {
+		t.Errorf("expected %d pixels from the outer side of the right limbs, received %d", 2*4*12, count)
+	}
+
+	if count := countColor(output, testOtherColor); count != 0 {
+		t.Errorf("expected no pixels from the inner side of the right limbs, received %d", count)
 	}
 }

@@ -5,7 +5,8 @@ import (
 )
 
 // RenderRightBody renders a 2-dimensional image of the right side of a Minecraft player's skin.
-func RenderRightBody(img *image.NRGBA, opts Options) *image.NRGBA {
+// It panics if img is not a 64x32 or 64x64 Minecraft skin.
+func RenderRightBody(img image.Image, opts Options) *image.NRGBA {
 	if err := validateSkin(img); err != nil {
 		panic(err)
 	}

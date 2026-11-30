@@ -6,7 +6,8 @@ import (
 )
 
 // RenderHead renders a 3-dimensional image of the head of a Minecraft player's skin.
-func RenderHead(img *image.NRGBA, opts Options) *image.NRGBA {
+// It panics if img is not a 64x32 or 64x64 Minecraft skin.
+func RenderHead(img image.Image, opts Options) *image.NRGBA {
 	if err := validateSkin(img); err != nil {
 		panic(err)
 	}
