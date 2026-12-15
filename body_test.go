@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/mineatar-io/skin-render"
+	"github.com/mineatar-io/skin-render/v2"
 )
 
 func TestFullBodySteve(t *testing.T) {

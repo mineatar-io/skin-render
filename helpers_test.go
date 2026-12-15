@@ -5,7 +5,7 @@ import (
 	"image/color"
 	"image/draw"
 
-	"github.com/mineatar-io/skin-render"
+	"github.com/mineatar-io/skin-render/v2"
 )
 
 var (
