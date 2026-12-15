@@ -2,7 +2,7 @@ test:
 	go test ./...
 
 bench:
-	go test -bench=. -count=1 -run=^$ -v
+	go test -bench=. -benchmem -count=1 -run=^$$ .
 
 clean:
-	find . -name "*_*_test_*.png" -delete
+	rm -f render_*.png
