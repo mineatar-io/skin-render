@@ -167,6 +167,17 @@ func removeTransparency(img *image.NRGBA) *image.NRGBA {
 	return output
 }
 
+// isTransparent returns whether every pixel of the image is fully transparent.
+func isTransparent(img *image.NRGBA) bool {
+	for i, l := 3, len(img.Pix); i < l; i += 4 {
+		if img.Pix[i] != 0 {
+			return false
+		}
+	}
+
+	return true
+}
+
 func flipHorizontal(src *image.NRGBA) *image.NRGBA {
 	bounds := src.Bounds()
 	output := image.NewNRGBA(bounds)
@@ -252,45 +263,6 @@ func composite(dst, src *image.NRGBA, dx, dy int) {
 	}
 }
 
-// This function is a whole mess of code that I do not want to touch, but it
-// seems to work very well. Most of this code was influenced by code in the
-// `go/x/image` package, but with a lot less redundancy. The color mixing
-// code was taken from the built-in Go method draw.Draw() from the
-// `image/draw` package.
-func compositeTransform(dst, src *image.NRGBA, m matrix2x2, outputX, outputY float64) {
-	sourceBounds := src.Bounds()
-
-	dstBounds := dst.Bounds()
-
-	im := m.Inverse()
-	dr := transformRect(m, src.Bounds())
-	dox, doy := translateCoordinatesWithMatrix(outputX, outputY, m)
-
-	for boundX := dr.Min.X; boundX < dr.Max.X; boundX++ {
-		for boundY := dr.Min.Y; boundY < dr.Max.Y; boundY++ {
-			outputX, outputY := boundX+int(dox), boundY+int(doy)
-
-			if outputX < dstBounds.Min.X || outputY < dstBounds.Min.Y || outputX >= dstBounds.Max.X || outputY >= dstBounds.Max.Y {
-				continue
-			}
-
-			sourceX, sourceY := translateCoordinatesWithMatrix(float64(boundX), float64(boundY), im)
-
-			if int(sourceX) < sourceBounds.Min.X || int(sourceY) < sourceBounds.Min.Y || int(sourceX) >= sourceBounds.Max.X || int(sourceY) >= sourceBounds.Max.Y {
-				continue
-			}
-
-			index := int(sourceY)*src.Stride + int(sourceX)*4
-			sourceColor := src.Pix[index : index+4]
-
-			index = outputY*dst.Stride + outputX*4
-			outputColor := dst.Pix[index : index+4]
-
-			compositeColors(outputColor, sourceColor)
-		}
-	}
-}
-
 // compositeColors draws the non-premultiplied source color over the non-premultiplied output color
 // in place, using the Porter-Duff "over" operator.
 func compositeColors(outputColor, sourceColor []uint8) {
@@ -316,46 +288,6 @@ func compositeColors(outputColor, sourceColor []uint8) {
 	}
 
 	outputColor[3] = uint8((totalWeight + math.MaxUint8/2) / math.MaxUint8)
-}
-
-func rotate90(img *image.NRGBA) *image.NRGBA {
-	bounds := img.Bounds().Size()
-	output := image.NewNRGBA(image.Rect(0, 0, bounds.Y, bounds.X))
-
-	for x := 0; x < bounds.X; x++ {
-		for y := 0; y < bounds.Y; y++ {
-			index := y*img.Stride + x*4
-			inputColor := img.Pix[index : index+4]
-
-			index = int(x)*output.Stride + int(y)*4 // Intentionally flipped X and Y
-			output.Pix[index] = inputColor[0]
-			output.Pix[index+1] = inputColor[1]
-			output.Pix[index+2] = inputColor[2]
-			output.Pix[index+3] = inputColor[3]
-		}
-	}
-
-	return output
-}
-
-func rotate270(img *image.NRGBA) *image.NRGBA {
-	bounds := img.Bounds().Size()
-	output := image.NewNRGBA(image.Rect(0, 0, bounds.Y, bounds.X))
-
-	for x := 0; x < bounds.X; x++ {
-		for y := 0; y < bounds.Y; y++ {
-			index := y*img.Stride + x*4
-			inputColor := img.Pix[index : index+4]
-
-			index = (bounds.X-int(x)-1)*output.Stride + int(y)*4 // Intentionally flipped X and Y
-			output.Pix[index] = inputColor[0]
-			output.Pix[index+1] = inputColor[1]
-			output.Pix[index+2] = inputColor[2]
-			output.Pix[index+3] = inputColor[3]
-		}
-	}
-
-	return output
 }
 
 func squareAndCenter(img *image.NRGBA) *image.NRGBA {

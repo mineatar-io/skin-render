@@ -2,7 +2,6 @@ package skin
 
 import (
 	"image"
-	"math"
 )
 
 // RenderHead renders a 3-dimensional image of the head of a Minecraft player's skin.
@@ -12,35 +11,37 @@ func RenderHead(img image.Image, opts Options) *image.NRGBA {
 		panic(err)
 	}
 
-	var (
-		skin        *image.NRGBA = convertToNRGBA(img)
-		scaleDouble float64      = float64(opts.Scale)
-		output      *image.NRGBA = image.NewNRGBA(image.Rect(0, 0, 13*opts.Scale+int(math.Floor(scaleDouble*0.855)), 16*opts.Scale))
-		frontHead   *image.NRGBA = removeTransparency(extract(skin, HeadFront))
-		topHead     *image.NRGBA = rotate90(flipHorizontal(removeTransparency(extract(skin, HeadTop))))
-		rightHead   *image.NRGBA = removeTransparency(extract(skin, HeadRight))
-	)
+	canvas := newIsometricCanvas(opts.Scale, headBounds)
 
-	if opts.Overlay {
-		overlaySkin := fixTransparency(skin)
-
-		composite(frontHead, extract(overlaySkin, HeadOverlayFront), 0, 0)
-		composite(topHead, rotate90(flipHorizontal(extract(overlaySkin, HeadOverlayTop))), 0, 0)
-		composite(rightHead, extract(overlaySkin, HeadOverlayRight), 0, 0)
-	}
-
-	// Front Head
-	compositeTransform(output, scale(frontHead, opts.Scale), frontMatrix, 8*scaleDouble, 12*scaleDouble)
-
-	// Top Head
-	compositeTransform(output, scale(topHead, opts.Scale), plantMatrix, 4*scaleDouble, -4*scaleDouble)
-
-	// Right Head
-	compositeTransform(output, scale(rightHead, opts.Scale), sideMatrix, 0, 4*scaleDouble)
+	drawHead(canvas, convertToNRGBA(img), opts.Overlay)
 
 	if opts.Square {
-		return squareAndCenter(output)
+		return squareAndCenter(canvas.Image)
 	}
 
-	return output
+	return canvas.Image
+}
+
+// drawHead draws the head of the skin onto the canvas, along with the overlay floating around it if enabled.
+func drawHead(canvas *isometricCanvas, skin *image.NRGBA, overlay bool) {
+	canvas.DrawCuboid(headCuboid, cuboidTextures{
+		Front: removeTransparency(extract(skin, HeadFront)),
+		Right: removeTransparency(extract(skin, HeadRight)),
+		Top:   removeTransparency(extract(skin, HeadTop)),
+	})
+
+	if !overlay {
+		return
+	}
+
+	overlaySkin := fixTransparency(skin)
+
+	canvas.DrawCuboid(headCuboid.Inflate(headOverlayInflation), cuboidTextures{
+		Front:  extract(overlaySkin, HeadOverlayFront),
+		Back:   extract(overlaySkin, HeadOverlayBack),
+		Right:  extract(overlaySkin, HeadOverlayRight),
+		Left:   extract(overlaySkin, HeadOverlayLeft),
+		Top:    extract(overlaySkin, HeadOverlayTop),
+		Bottom: extract(overlaySkin, HeadOverlayBottom),
+	})
 }
