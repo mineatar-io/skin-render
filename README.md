@@ -140,7 +140,7 @@ img := s.RenderBody(skin.Options{Scale: 8, Square: true})
 ```
 
 - The overlay is drawn unless hidden with `HideOverlay: skin.AllParts`.
-- `GetDefaultSkin(slim)` became `Default(skin.SkinOptions{Slim: slim})`, whose `Image()` gives its image.
+- `GetDefaultSkin(slim)` became `Default(skin.SkinOptions{Slim: slim})`, which is ready to render. Its `Image()` is the texture as prepared for rendering, whose unused areas are opaque, so it is not a copy of the original Steve or Alex PNG.
 - The 3D views use a true orthographic camera, in which every axis is foreshortened, so isometric renders are about 18% smaller than in v2 at the same scale. Flat views are unchanged.
 - The rectangles of the parts of a skin and their getters (`HeadTop`, `GetRightArmTop`, `PartsList` and the like) were removed, along with `IsOldSkin`, since `New` handles legacy skins.
 
