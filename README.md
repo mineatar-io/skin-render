@@ -111,7 +111,26 @@ s.RenderBody(walking)
 
 ## Performance
 
-A render allocates only the image it returns, reusing its other buffers through a pool. Flat views at whole scales are drawn at a scale of 1 and enlarged, which costs little more than writing their pixels. Antialiasing multiplies both the time and the memory a render takes by the square of its samples. Run the benchmarks with `make bench`, and set `RENDER_SCALE` to benchmark another scale than 8.
+A render allocates only the image it returns, reusing its other buffers through a pool. Flat views at whole scales are drawn at a scale of 1 and enlarged, which costs little more than writing their pixels. Antialiasing multiplies both the time and the memory a render takes by the square of its samples.
+
+On a virtual machine with an Intel Xeon E5-2697 v4 and Go 1.27, rendering a skin with an overlay at a scale of 8 takes these times, the medians of 10 runs of the benchmarks:
+
+View                                        | Options                         | Time
+------------------------------------------- | ------------------------------- | ----
+`FaceView`                                  |                                 | 22 µs
+`HeadView`                                  |                                 | 400 µs
+`BodyView`                                  |                                 | 1.5 ms
+`FrontBodyView`                             |                                 | 140 µs
+`LeftBodyView`                              |                                 | 130 µs
+`View{Yaw: 30, Pitch: 20}`                  |                                 | 1.6 ms
+`View{Yaw: 30, Pitch: 20, FieldOfView: 60}` |                                 | 1.7 ms
+`BodyView`                                  | `Pose` turning an arm and a leg | 1.5 ms
+`BodyView`                                  | `Shading: 1`                    | 1.7 ms
+`BodyView`                                  | `Antialias: 4`                  | 19 ms
+
+At that scale, a render allocates 16 KiB for the face, 48 KiB for the head and 128 KiB for the body. Preparing a skin with `skin.New` takes 46 µs.
+
+Run the benchmarks with `make bench`, and set `RENDER_SCALE` to benchmark another scale than 8.
 
 ## Command-line tool
 
